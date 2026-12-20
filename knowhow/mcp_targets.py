@@ -12,6 +12,7 @@ neondatabase/add-mcp):
     opencode        opencode.json(c)          ~/.config/opencode/opencode.json(c)  mcp
     github-copilot  .mcp.json                 $COPILOT_HOME/mcp-config.json        mcpServers
     windsurf        (global only)             ~/.codeium/windsurf/mcp_config.json  mcpServers
+    rovo            (global only)             ~/.rovo/mcp.json                     mcpServers
 
 Safety rules: a file is only modified if it parses cleanly (JSON with comments is
 never rewritten; the snippet to add by hand is reported instead), writes are
@@ -184,6 +185,13 @@ def shape_windsurf(cfg: dict) -> dict:
     return _remote(cfg, url_key="serverUrl") if _is_remote(cfg) else _stdio(cfg)
 
 
+def shape_rovo(cfg: dict) -> dict:
+    """Rovo CLI uses transport instead of type for both local and remote servers."""
+    if _is_remote(cfg):
+        return _remote(cfg, transport=_transport(cfg))
+    return _stdio(cfg, transport="stdio")
+
+
 # --- targets -----------------------------------------------------------------
 
 
@@ -226,6 +234,7 @@ class McpTarget:
     global_via_cli: bool = False  # Claude Code: `claude mcp`
     placeholder: str | None = None  # how this tool spells ${NAME}, e.g. "${{env:{}}}"
     placeholder_verified: bool = True  # False: we could not confirm ${NAME} is expanded
+    explicit_only: bool = False  # don't add servers on the strength of agent detection alone
 
     def path(self, global_: bool, cwd: Path) -> Path | None:
         if global_:
@@ -350,6 +359,17 @@ TARGETS: dict[str, McpTarget] = {
             shape_windsurf,
             placeholder_verified=False,
         ),
+        McpTarget(
+            "rovo",
+            "Rovo CLI",
+            "mcpServers",
+            "json",
+            None,
+            lambda: _home() / ".rovo" / "mcp.json",
+            shape_rovo,
+            placeholder_verified=False,
+            explicit_only=True,
+        ),
     ]
 }
 
@@ -381,6 +401,9 @@ def plan(
         t = TARGETS.get(agent)
         if t is None:
             notes.append(f"{agent}: no MCP support in knowhow; skipped")
+            continue
+        if t.explicit_only and not explicit:
+            notes.append(f"{t.display}: skipped (use -a {agent})")
             continue
         if global_ and t.global_via_cli:
             file = None

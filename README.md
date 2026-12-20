@@ -106,6 +106,12 @@ into each selected agent's own config file. Agents come from `-a`, or else from
 | `opencode` | `opencode.json(c)` (`mcp`) | `~/.config/opencode/opencode.json` | `{env:VAR}` |
 | `github-copilot` | `.mcp.json` | `~/.copilot/mcp-config.json` | `${VAR}` |
 | `windsurf` | (global only) | `~/.codeium/windsurf/mcp_config.json` | `${VAR}` (not verified) |
+| `rovo` | (global only) | `~/.rovo/mcp.json` | `${VAR}` (not verified) |
+
+Knowhow detects [Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta)
+by `~/.rovo` and installs skills in the shared `.agents/skills` directory. MCP installs require
+explicit agent selection, e.g. `knowhow add someone/repo --mcp their-server -a rovo -g`.
+This writes the default MCP file and does not follow a custom `mcpConfigPath`.
 
 - **Existing files are respected.** A file is only edited if it parses cleanly, and the
   previous version is kept as `.bak`. Files with comments (JSONC) are never rewritten: that
@@ -153,7 +159,7 @@ you want a clean slate.
 - **Search**: `find` searches skills.sh and GitHub; `search` searches a local skills repository
 - **Create**: interactive wizard or AI-assisted creation of skills, commands, hooks and agents
 - **Validate**: `knowhow validate` checks a repo against the Agent Skills spec and how installers will see it (CI-friendly exit codes)
-- **Multi-agent**: Claude Code, VS Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot, Goose, Windsurf, plus [custom platforms](#custom-platforms)
+- **Multi-agent**: Claude Code, VS Code, Codex, OpenCode, Gemini CLI, Cursor, GitHub Copilot, Goose, Windsurf, Rovo CLI, plus [custom platforms](#custom-platforms)
 - **Hooks**: lifecycle hooks for Claude Code (formatting, logging, security, notifications)
 - **Skill evolution**: harvest, optimize, A/B test and merge skills (see [docs/cascade.md](docs/cascade.md))
 

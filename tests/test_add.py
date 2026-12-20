@@ -73,6 +73,19 @@ def test_project_install_symlink_and_lock(env):
     assert entry["computedHash"] == compute_folder_hash(canon)
 
 
+@pytest.mark.parametrize("scope", [[], ["-g"]])
+def test_rovo_detected_and_uses_shared_skills(env, scope):
+    (env["home"] / ".claude").rmdir()
+    (env["home"] / ".rovo").mkdir()
+    r = run("add", env["url"], "-s", "alpha", *scope, "-y")
+    assert r.exit_code == 0, r.output
+    assert "skill(s) for Rovo CLI" in " ".join(r.output.split())
+    base = env["home"] if scope else env["proj"]
+    assert (base / ".agents" / "skills" / "alpha" / "SKILL.md").is_file()
+    assert not (base / ".rovo" / "skills").exists()
+    assert not (base / ".claude").exists()
+
+
 def test_global_install_copy(env):
     r = run("add", env["url"], "--all", "-g", "--copy", "-a", "claude-code")
     assert r.exit_code == 0, r.output

@@ -60,6 +60,18 @@ def test_codex_forwards_env_by_name():
     assert not mt.TARGETS["codex"].caveats({"command": "x"}, False)
 
 
+def test_rovo_transports():
+    assert shaped("rovo", STDIO, global_=True) == {**STDIO, "transport": "stdio"}
+    assert shaped("rovo", {"url": HTTP["url"]}, global_=True)["transport"] == "http"
+    for transport in ("http", "sse"):
+        assert shaped("rovo", {**HTTP, "type": transport}, global_=True) == {
+            "transport": transport,
+            "url": HTTP["url"],
+            "headers": HTTP["headers"],
+        }
+    assert mt.TARGETS["rovo"].caveats(HTTP, True)
+
+
 # --- TOML editing -------------------------------------------------------------
 
 
@@ -201,6 +213,39 @@ def test_global_install_uses_each_agents_global_file(env):
     assert json.loads(cursor.read_text())["mcpServers"]["fs"]["env"] == {"TOKEN": "${env:TOKEN}"}
     run("remove", "--mcp", "fs", "-g", "-y")
     assert json.loads(cursor.read_text())["mcpServers"] == {}
+
+
+def test_rovo_mcp_requires_agent_selection(env):
+    (env["home"] / ".claude").rmdir()
+    (env["home"] / ".rovo").mkdir()
+    args = ("add", str(env["repo"]), "--mcp", "web", "-g", "-y")
+    result = run(*args, ok=False)
+    assert result.exit_code != 0 and "-a rovo" in result.output
+    assert not (env["home"] / ".rovo" / "mcp.json").exists()
+
+    (env["home"] / ".cursor").mkdir()
+    run(*args)
+    assert (env["home"] / ".cursor" / "mcp.json").exists()
+    assert not (env["home"] / ".rovo" / "mcp.json").exists()
+
+
+def test_rovo_global_only_install_and_remove(env):
+    config = env["home"] / ".rovo" / "mcp.json"
+    config.parent.mkdir()
+    original = {"mcpServers": {"mine": {"command": "keep", "transport": "stdio"}}}
+    config.write_text(json.dumps(original))
+    args = ("add", str(env["repo"]), "--mcp", "fs", "-a", "rovo", "-y")
+    project = run(*args, ok=False)
+    assert project.exit_code != 0 and "no project MCP config" in project.output
+    assert not (env["proj"] / ".rovo").exists()
+    assert json.loads(config.read_text()) == original
+
+    run(*args, "-g")
+    assert json.loads(config.read_text())["mcpServers"]["fs"] == {**STDIO, "transport": "stdio"}
+    run("remove", "--mcp", "fs", "-g", "-y")
+    assert json.loads(config.read_text()) == original
+    assert not env["log"].exists()
+    assert not (env["home"] / ".rovodev").exists()
 
 
 def test_failed_removal_keeps_lock_target(env):

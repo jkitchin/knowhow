@@ -140,6 +140,13 @@ AGENTS: dict[str, AgentTarget] = {
             lambda: _home() / ".codeium" / "windsurf" / "skills",
             lambda: _home() / ".codeium" / "windsurf",
         ),
+        AgentTarget(
+            "rovo",
+            "Rovo CLI",
+            CANONICAL_PROJECT_DIR,
+            lambda: _home() / ".agents" / "skills",
+            lambda: _home() / ".rovo",
+        ),
     ]
 }
 
